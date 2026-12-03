@@ -287,7 +287,7 @@ final class DelightFailSafeTests: DelightFailSafeTestCase {
     /// Prints the Android-style report (also emitted automatically after all 8 cases pass).
     func testFailSafeReport_manifestMatchesAndroidLayout() {
         let report = DelightFailSafeReport.formattedReport()
-        XCTAssertTrue(report.contains("Delight iOS SDK v1.0.11 — fail-safe test report"))
+        XCTAssertTrue(report.contains("Delight iOS SDK v1.0.12 — fail-safe test report"))
         XCTAssertTrue(report.contains("Config"))
         XCTAssertTrue(report.contains("Render isolation"))
         XCTAssertTrue(report.contains("Native lifecycle"))

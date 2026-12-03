@@ -106,6 +106,7 @@ public enum Delight {
         callbacks: DelightCallbacks = .init()
     ) {
         guard !DelightSessionGuard.shouldNoOpPublicAPI else { return }
+        guard !payload.orderId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         DelightFailSafe.protectHost {
             DelightPopupController.shared.show(
                 payload: payloadWithResolvedUserToken(payload),

@@ -98,6 +98,60 @@ public final class DelightObjC: NSObject {
     }
 
     /// Objective-C bridge for showing a reward popup.
+    @objc(showRewardPopup:email:userToken:onImpression:onPrimaryClick:onDismiss:onError:)
+    public static func showRewardPopup(
+        _ orderId: String?,
+        email: String?,
+        userToken: String?,
+        onImpression: ((NSString) -> Void)?,
+        onPrimaryClick: ((NSString) -> Void)?,
+        onDismiss: (() -> Void)?,
+        onError: ((NSString) -> Void)?
+    ) {
+        showRewardPopup(
+            orderId,
+            email: email,
+            userToken: userToken,
+            onImpression: onImpression,
+            onPrimaryClick: onPrimaryClick,
+            onDismiss: onDismiss,
+            onOverlayMinimised: nil,
+            onGiftIconTapped: nil,
+            onError: onError
+        )
+    }
+
+    /// Objective-C bridge for showing a reward popup.
+    /// `onOverlayMinimised` and `onGiftIconTapped` each receive the reward id. The SDK does not call them.
+    @objc(showRewardPopup:email:userToken:onImpression:onPrimaryClick:onDismiss:onOverlayMinimised:onGiftIconTapped:onError:)
+    public static func showRewardPopup(
+        _ orderId: String?,
+        email: String?,
+        userToken: String?,
+        onImpression: ((NSString) -> Void)?,
+        onPrimaryClick: ((NSString) -> Void)?,
+        onDismiss: (() -> Void)?,
+        onOverlayMinimised: ((NSString) -> Void)?,
+        onGiftIconTapped: ((NSString) -> Void)?,
+        onError: ((NSString) -> Void)?
+    ) {
+        showRewardPopup(
+            orderId,
+            email: email,
+            userToken: userToken,
+            firstName: nil,
+            lastName: nil,
+            ticketTypes: nil,
+            onImpression: onImpression,
+            onPrimaryClick: onPrimaryClick,
+            onDismiss: onDismiss,
+            onOverlayMinimised: onOverlayMinimised,
+            onGiftIconTapped: onGiftIconTapped,
+            onError: onError
+        )
+    }
+
+    /// Objective-C bridge for showing a reward popup.
     /// GWR analytics: `onOverlayMinimised` and `onGiftIconTapped` each receive the reward id.
     @objc(showRewardPopup:email:userToken:firstName:lastName:ticketTypes:onImpression:onPrimaryClick:onDismiss:onOverlayMinimised:onGiftIconTapped:onError:)
     public static func showRewardPopup(
@@ -114,8 +168,11 @@ public final class DelightObjC: NSObject {
         onGiftIconTapped: ((NSString) -> Void)?,
         onError: ((NSString) -> Void)?
     ) {
+        let normalizedOrderId = orderId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !normalizedOrderId.isEmpty else { return }
+
         let payload = DelightRequestPayload(
-            orderId: orderId,
+            orderId: normalizedOrderId,
             email: email,
             userToken: userToken,
             firstName: firstName,

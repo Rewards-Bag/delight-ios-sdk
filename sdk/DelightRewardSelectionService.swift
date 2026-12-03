@@ -481,7 +481,7 @@ enum DelightRewardSelectionService {
     }
 
     private static func normalizedOrderId(from payload: DelightRequestPayload) -> String? {
-        let value = payload.orderId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let value = payload.orderId.trimmingCharacters(in: .whitespacesAndNewlines)
         return value.isEmpty ? nil : value
     }
 

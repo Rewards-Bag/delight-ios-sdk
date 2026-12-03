@@ -2,15 +2,17 @@
 
 DelightSDK is an iOS SDK for showing post-purchase reward popups. Layout, copy, and eligibility come from the partner CDN config. Local suppression and tracking run on-device.
 
+## 1.0.12
+
+- `orderId` is required. A blank value shows nothing and is not sent.
+- The privacy manifest declares email address, purchase history, and UserDefaults (`CA92.1`).
+- Objective-C `showRewardPopup` can omit first name, last name, and ticket types. The older selectors still compile.
+
 ## 1.0.11
 
-GWR only. Stagecoach is unchanged.
-
-- A reward reopened from the gift icon can be minimised again, as many times as the customer wants. The gift icon stays on that page.
-- The gift icon does not follow the customer to another screen. Leaving the page removes it for that booking, and it does not come back.
-- New callbacks, same names as Android: `onOverlayMinimised(rewardId)` and `onGiftIconTapped(rewardId)`.
-- rewardId is now a non-optional String in all callbacks.
-- Fail-safe behaviour is unchanged. Taps outside the icon are not blocked, the host does not wait on a Delight spinner, and `onError` is still not called.
+- `rewardId` is a non-optional `String` in all callbacks.
+- `onError` is part of the callback type and is never called.
+- Fail-safe behaviour is unchanged. Taps outside the icon are not blocked, and the host does not wait on a Delight spinner.
 
 ## Requirements
 
@@ -30,7 +32,7 @@ GWR only. Stagecoach is unchanged.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Rewards-Bag/delight-ios-sdk.git", exact: "1.0.11")
+    .package(url: "https://github.com/Rewards-Bag/delight-ios-sdk.git", exact: "1.0.12")
 ],
 targets: [
     .target(
@@ -74,35 +76,26 @@ Attach it to a high-level container so the overlay can be presented:
 
 ### 4) Show a reward popup
 
-All payload fields are optional. Pass `ticketTypes` when the campaign filters rewards by basket/context types; omit or pass `nil` when it does not.
+`orderId` is required. The other payload fields are optional.
 
 ```swift
 Delight.showRewardPopup(
     DelightRequestPayload(
         orderId: "ORDER-123",
-        email: "customer@example.com",
-        firstName: "Jane",
-        lastName: "Doe",
-        ticketTypes: nil
+        email: "customer@example.com"
     ),
     callbacks: DelightCallbacks(
         onImpression: { rewardId in
-            print("Impression:", rewardId ?? "nil")
+            print("Impression:", rewardId)
         },
         onPrimaryClick: { rewardId in
-            print("Primary click:", rewardId ?? "nil")
+            print("Primary click:", rewardId)
         },
         onDismiss: {
             print("Popup dismissed")
         },
         onError: { _ in
-            // Reserved; the SDK does not surface internal failures to the host.
-        },
-        onOverlayMinimised: { rewardId in
-            print("Overlay minimised:", rewardId ?? "nil")
-        },
-        onGiftIconTapped: { rewardId in
-            print("Gift icon tapped:", rewardId ?? "nil")
+            // Reserved. The SDK never calls this.
         }
     )
 )
@@ -127,10 +120,8 @@ The SDK exposes `DelightObjC` as an Objective-C bridge for initialization and po
 ### 2) Initialize the SDK
 
 ```objc
-// Set consent first (required for popup/tracking behavior).
+// Tracking is on by default. Call setConsentGranted:NO to turn it off.
 // `initialize` does not take a consent argument in Objective-C.
-[DelightObjC setConsentGranted:YES];
-
 [DelightObjC initialize:@"YOUR_BRAND_NAME"
                 locale:@"en"
               completion:^(NSError * _Nullable error) {
@@ -142,15 +133,12 @@ The SDK exposes `DelightObjC` as an Objective-C bridge for initialization and po
 
 ### 3) Show a reward popup
 
-All arguments are optional, including `ticketTypes`.
+`orderId` is required. The other arguments can be nil.
 
 ```objc
 [DelightObjC showRewardPopup:@"ORDER-123"
                        email:@"customer@example.com"
                    userToken:nil
-                   firstName:@"Jane"
-                    lastName:@"Doe"
-                 ticketTypes:nil
                 onImpression:^(NSString * _Nonnull rewardId) {
     NSLog(@"Impression: %@", rewardId);
 }
@@ -166,26 +154,7 @@ All arguments are optional, including `ticketTypes`.
 }];
 ```
 
-GWR can pass the two extra callbacks. The selector adds `onOverlayMinimised` and `onGiftIconTapped` before `onError`. Each block receives the reward id. The selector above still compiles and passes nil for those callbacks.
-
-```objc
-[DelightObjC showRewardPopup:@"ORDER-123"
-                       email:nil
-                   userToken:nil
-                   firstName:nil
-                    lastName:nil
-                 ticketTypes:nil
-                onImpression:nil
-              onPrimaryClick:nil
-                   onDismiss:nil
-         onOverlayMinimised:^(NSString * _Nonnull rewardId) {
-    NSLog(@"Overlay minimised: %@", rewardId);
-}
-           onGiftIconTapped:^(NSString * _Nonnull rewardId) {
-    NSLog(@"Gift icon tapped: %@", rewardId);
-}
-                      onError:nil];
-```
+A longer selector also accepts `onOverlayMinimised` and `onGiftIconTapped` before `onError`. The SDK does not call them. Pass nil.
 
 ### 4) Dismiss programmatically (optional)
 
@@ -201,7 +170,7 @@ GWR can pass the two extra callbacks. The selector adds `onOverlayMinimised` and
 - `locale`: locale/language code for popup content (default: `"en"`)
 - `cdnBaseURL`: config host (default: `https://cdn.rewardsbag.com`)
 - `useBundledConfig`: when `true`, loads bundled `config.json` and skips the CDN (local testing)
-- `consentGranted`: set to `true` only when user consent is granted
+- `consentGranted`: defaults to `true`. Tracking is on until the app sets this to `false`
 - `ignoreDailyCooldownHours`: set to `true` for QA so `dailyCooldownHours` is treated as 0
 
 Objective-C initialization:
@@ -215,19 +184,10 @@ Template, copy, images, and CTA URLs come from the partner config. The SDK picks
 
 ### Present icon (`popup.enablePresentIcon`)
 
-Stagecoach, and any host other than GWR:
+- `false` — close (X) from first render. No gift icon.
+- `true` — the first close minimises. Reopening shows X, and X dismisses the reward. The icon stays above the screen. Other taps still reach the app.
 
-- `false` — close (X) from first render; no minimise; no gift icon
-- `true` — minimise (`−`) on first render; reopen from the gift icon shows X; X dismisses fully. The icon is a window above later screens
-
-GWR:
-
-- `false` — close (X) from first render; no minimise; no gift icon
-- `true` — minimise as many times as the customer wants. Reopening keeps minimise. The gift icon is added to the page that showed the reward. Navigating away removes it for that booking, and it does not come back
-- `onOverlayMinimised(rewardId)` fires when the overlay is minimised. This is not `onDismiss`
-- `onGiftIconTapped(rewardId)` fires when the gift icon is tapped, with the reward that will reopen
-
-Minimise does not record an ignore. Reopening from the icon restores the same session (including the current carousel slide and already-claimed rewards). The icon only receives taps inside its own bounds.
+Minimising does not call `onDismiss`. `onOverlayMinimised` and `onGiftIconTapped` are on the callback type and are not called. Minimise does not record an ignore. Reopening from the icon restores the same session (including the current carousel slide and already-claimed rewards). The icon only receives taps inside its own bounds.
 
 ### Rewards shown
 
@@ -250,11 +210,9 @@ An impression fires the first time a reward becomes visible in the current prese
 
 | Field | Required | Notes |
 |-------|----------|--------|
-| `orderId` | No | Same order id returns the same assigned reward if one was already selected |
+| `orderId` | Yes | The purchase reference. The same order id returns the same assigned reward if one was already selected. A blank value shows nothing and is not sent |
 | `email` | No | Used for claim tracking when present |
 | `userToken` | No | The SDK generates and persists one when omitted |
-| `firstName` / `lastName` | No | |
-| `ticketTypes` | No | Context labels used to match rewards. `nil` / empty only matches rewards with no ticket type. Non-empty values build an ordered pool from those types |
 
 ## Fail-safe guarantees
 
@@ -267,7 +225,7 @@ The SDK is designed so a bad CDN deploy or internal bug never breaks the host ap
 - **Deferred UI work** uses a presentation epoch so async build steps cannot update UI after dismiss; badge pulse uses a cancellable `Task` instead of `asyncAfter`.
 - **Pre-render validation** (`DelightConfigValidator`) requires enabled popup, supported template, and each visible reward to have a non-empty id plus headline or HTTPS image URL (and valid optional URLs).
 
-Host callbacks (`onImpression`, `onPrimaryClick`, `onDismiss`, `onOverlayMinimised`, `onGiftIconTapped`) are invoked inside `DelightHostCallbacks` so a throw in host code is swallowed. `onError` is reserved and is never called. `onOverlayMinimised` and `onGiftIconTapped` run for GWR only.
+Host callbacks (`onImpression`, `onPrimaryClick`, `onDismiss`) are invoked inside `DelightHostCallbacks` so a throw in host code is swallowed. `onError`, `onOverlayMinimised`, and `onGiftIconTapped` are on the callback type and are never called.
 
 The SDK draws no popup while it is fetching. The popup window is created only after a reward is ready, and the SDK removes that window itself. Do not show a host loading overlay that waits for `onError` to clear it. `DelightPopupPresenter` is a zero-size hook, not a loading screen.
 
@@ -285,12 +243,9 @@ The SDK draws no popup while it is fetching. The popup window is created only af
 | Broken image URL | Popup still opens. The image area stays empty | `onImpression` |
 | Dismiss while the config is still loading | Popup never appears. A late response is ignored | `onDismiss` |
 | App returns to foreground with the popup open | Same popup restored | No second `onImpression` for a reward already seen |
-| Minimized, present icon on (Stagecoach and other non-GWR hosts) | Popup window removed. Gift icon only. Other taps reach the app | None until the icon is opened again |
-| Overlay minimised (GWR) | Popup removed. Gift icon stays on that page. Other taps reach the app | `onOverlayMinimised` with the reward id |
-| Gift icon tapped (GWR) | Same reward opens. Minimise stays available | `onGiftIconTapped` with the reward id |
-| Customer leaves the page while the GWR gift icon is showing | Icon removed. It does not return for that booking | None |
+| Minimised, present icon on | Popup window removed. A gift icon stays on screen. Opening it shows the same reward with a close control. Other taps reach the app | None |
 
-What the host should do: keep `DelightPopupPresenter` mounted, call `showRewardPopup` after a purchase, and handle `onImpression`, `onPrimaryClick`, `onDismiss`, and for GWR `onOverlayMinimised` and `onGiftIconTapped` if you need them. Do not gate ticket activation or a loading spinner on any Delight callback.
+What the host should do: keep `DelightPopupPresenter` mounted, call `showRewardPopup` after a purchase, and handle `onImpression`, `onPrimaryClick`, and `onDismiss` if you need them. Do not gate purchase completion or a loading spinner on any Delight callback.
 
 ## QA / Local Testing
 
@@ -315,7 +270,7 @@ When the block is present, counting is on-device (UserDefaults). Missing fields 
 | `suppressionPeriodAfterClickDays` | 45 |
 | `retentionDays` | 90 (per-reward storage housekeeping; must exceed click suppression) |
 
-**Selection:** Visible rewards are filtered by `ticketTypes` (when provided), then the first eligible reward is chosen. Campaigns that show a carousel include the remaining visible rewards after the selected one.
+**Selection:** The first eligible reward is chosen. Campaigns that show a carousel include the remaining visible rewards after the selected one.
 
 **Purchase blocking (when rules are present):** No popup if the daily cap is reached, the monthly cap is reached, or the next daily slot is requested inside the cooldown (cooldown attempts do not consume a slot).
 
@@ -331,11 +286,12 @@ When the block is present, counting is on-device (UserDefaults). Missing fields 
   - `[DelightObjC setConsentGranted:YES/NO]`
   - `[DelightObjC resetDailySuppressionState]`
   - `[DelightObjC clearLocalData]`
-- When consent is not granted, the SDK is a no-op for popup display and backend tracking.
+- Tracking is on by default. The app turns it off with `Delight.setConsent(granted: false)` or `[DelightObjC setConsentGranted:NO]`. With consent off, the SDK is a no-op for popup display and backend tracking.
 
 ## Privacy
 
 - `PrivacyInfo.xcprivacy` ships with the SDK. No host-app declarations are required for SDK behavior.
+- On claim, the SDK sends the customer email and order ID to record the reward. The manifest declares those as email address and purchase history, linked to the user, not used for tracking, for app functionality. It also declares UserDefaults (`CA92.1`), because reward history and the local token are stored there and are readable only by the app.
 - The SDK does not use any APIs requiring App Tracking Transparency.
 - The SDK does not access IDFA, advertising identifiers, or device fingerprinting.
 

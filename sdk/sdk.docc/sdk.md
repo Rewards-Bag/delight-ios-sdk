@@ -30,11 +30,7 @@ struct ContentView: View {
                 Delight.showRewardPopup(
                     DelightRequestPayload(
                         orderId: "ORDER-123",
-                        email: nil,
-                        userToken: nil,
-                        firstName: nil,
-                        lastName: nil,
-                        ticketTypes: nil
+                        email: nil
                     ),
                     callbacks: DelightCallbacks(
                         onImpression: { _ in },
@@ -57,14 +53,12 @@ struct ContentView: View {
 }
 ```
 
-All ``DelightRequestPayload`` fields are optional. Pass `ticketTypes` only when the campaign filters rewards by basket or context types.
+``DelightRequestPayload/orderId`` is required. The other payload fields are optional.
 
 ## Objective-C Quick Start
 
 ```objc
 #import "YourAppModuleName-Swift.h"
-
-[DelightObjC setConsentGranted:YES];
 
 [DelightObjC initialize:@"YOUR_BRAND_NAME"
                 locale:@"en"
@@ -77,18 +71,13 @@ All ``DelightRequestPayload`` fields are optional. Pass `ticketTypes` only when 
 [DelightObjC showRewardPopup:@"ORDER-123"
                        email:nil
                    userToken:nil
-                   firstName:nil
-                    lastName:nil
-                 ticketTypes:nil
                 onImpression:^(NSString * _Nonnull rewardId) {}
               onPrimaryClick:^(NSString * _Nonnull rewardId) {}
                    onDismiss:^{}
-         onOverlayMinimised:^(NSString * _Nonnull rewardId) {}
-           onGiftIconTapped:^(NSString * _Nonnull rewardId) {}
                       onError:^(NSString * message) {}];
 ```
 
-All `showRewardPopup` arguments are optional, including `ticketTypes`.
+All `showRewardPopup` arguments are optional.
 
 ## Popup Behavior
 
@@ -128,7 +117,7 @@ An impression fires the first time each reward becomes visible in the current pr
   - `+[DelightObjC setConsentGranted:]`
   - `+[DelightObjC resetDailySuppressionState]`
   - `+[DelightObjC clearLocalData]`
-- When consent is not granted, popup display and backend tracking are disabled.
+- Tracking is on by default. The app turns it off with ``Delight/setConsent(granted:)`` or `+[DelightObjC setConsentGranted:]`. With consent off, popup display and backend tracking are disabled.
 
 ## Local Suppression
 
@@ -144,13 +133,14 @@ When the block is present, counting is on-device (UserDefaults). Missing fields 
 - `suppressionPeriodAfterClickDays`: 45
 - `retentionDays`: 90 (per-reward storage housekeeping; must exceed click suppression)
 
-Selection filters visible rewards by `ticketTypes` when provided (`nil` / empty matches rewards with no ticket type), then picks the first eligible reward. Campaigns that show a carousel include the remaining visible rewards after the selected one.
+Selection picks the first eligible reward. Campaigns that show a carousel include the remaining visible rewards after the selected one.
 
 ``Delight/resetDailySuppressionState()`` clears today's slots only; ``Delight/clearLocalData()`` wipes everything including the SDK token.
 
 ## Privacy
 
 - `PrivacyInfo.xcprivacy` ships with the SDK. No host-app declarations are required for SDK behavior.
+- On claim, the SDK sends the customer email and order ID to record the reward. The manifest declares those as email address and purchase history, linked to the user, not used for tracking, for app functionality. It also declares UserDefaults (`CA92.1`), because reward history and the local token are stored there and are readable only by the app.
 - The SDK does not use any APIs requiring App Tracking Transparency.
 - The SDK does not access IDFA, advertising identifiers, or device fingerprinting.
 
@@ -176,6 +166,6 @@ If the API is unreachable, returns an error, or configuration is invalid, the SD
 
 - Initialize: ``Delight/initialize(brandName:locale:cdnBaseURL:useBundledConfig:ignoreDailyCooldownHours:consentGranted:)`` ↔ `+[DelightObjC initialize:locale:ignoreDailyCooldownHours:completion:]`
 - Reset daily slots: ``Delight/resetDailySuppressionState()`` ↔ `+[DelightObjC resetDailySuppressionState]`
-- Show popup: ``Delight/showRewardPopup(_:callbacks:)`` ↔ `+[DelightObjC showRewardPopup:email:userToken:firstName:lastName:ticketTypes:onImpression:onPrimaryClick:onDismiss:onOverlayMinimised:onGiftIconTapped:onError:]`
+- Show popup: ``Delight/showRewardPopup(_:callbacks:)`` ↔ `+[DelightObjC showRewardPopup:email:userToken:onImpression:onPrimaryClick:onDismiss:onError:]`
 - The previous Objective-C selector, without `onOverlayMinimised` and `onGiftIconTapped`, still shows the popup. Those callbacks are nil.
 - Dismiss: ``Delight/dismiss()`` ↔ `+[DelightObjC dismiss]`
