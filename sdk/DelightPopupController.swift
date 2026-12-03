@@ -307,7 +307,7 @@ final class DelightPopupController: ObservableObject {
             DelightPopupSessionStore.clear()
             return
         }
-        let orderId = payload.orderId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let orderId = payload.orderId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard
             !orderId.isEmpty,
             let brandName = initializedBrandName,
@@ -671,8 +671,15 @@ final class DelightPopupController: ObservableObject {
             let payload
         else { return }
 
-        let orderId = payload.orderId.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !orderId.isEmpty else { return }
+        let suppliedOrderId = payload.orderId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let orderId: String
+        if !suppliedOrderId.isEmpty {
+            orderId = suppliedOrderId
+        } else if Self.isStagecoachBrand(brandName) {
+            orderId = makeFallbackOrderId(brandName: brandName)
+        } else {
+            return
+        }
 
         let request = DelightTrackingService.RewardClaimRequest(
             partnerId: partnerId,
@@ -728,5 +735,40 @@ final class DelightPopupController: ObservableObject {
 #else
         await operation()
 #endif
+    }
+
+    /// `stagecoachbus-com`, `stagecoach.co.uk`, and the same names as config URLs.
+    static func isStagecoachBrand(_ brandName: String?) -> Bool {
+        let raw = (brandName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return false }
+        let source: String
+        if raw.lowercased().hasPrefix("http://") || raw.lowercased().hasPrefix("https://") {
+            source = raw.split(separator: "/").last.map(String.init) ?? raw
+        } else {
+            source = raw
+        }
+        var slug = source
+            .split(separator: "/").first.map(String.init) ?? source
+        slug = slug.split(separator: "?").first.map(String.init) ?? slug
+        slug = slug.split(separator: "#").first.map(String.init) ?? slug
+        slug = slug.replacingOccurrences(of: ".json", with: "")
+        slug = slug.lowercased()
+        if slug.hasPrefix("www.") {
+            slug.removeFirst(4)
+        }
+        slug = slug.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        slug = slug
+            .replacingOccurrences(of: ".", with: "_")
+            .replacingOccurrences(of: "-", with: "_")
+        return slug.hasPrefix("stagecoach")
+    }
+
+    /// 1.0.11 claim id when Stagecoach omits the purchase reference.
+    private func makeFallbackOrderId(brandName: String) -> String {
+        let brandPrefix = brandName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: " ", with: "-")
+        let timestampMs = Int(Date().timeIntervalSince1970 * 1000)
+        return "\(brandPrefix)-\(timestampMs)"
     }
 }

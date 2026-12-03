@@ -4,7 +4,7 @@ DelightSDK is an iOS SDK for showing post-purchase reward popups. Layout, copy, 
 
 ## 1.0.12
 
-- `orderId` is required. A blank value shows nothing and is not sent.
+- `orderId` is required for every host except Stagecoach. A blank or omitted value shows nothing and is not sent. Stagecoach keeps the 1.0.11 behaviour: a blank order id still shows, and the claim sends `{brand}-<time>`.
 - The privacy manifest declares email address, purchase history, and UserDefaults (`CA92.1`).
 - Objective-C `showRewardPopup` can omit first name, last name, and ticket types. The older selectors still compile.
 
@@ -76,7 +76,7 @@ Attach it to a high-level container so the overlay can be presented:
 
 ### 4) Show a reward popup
 
-`orderId` is required. The other payload fields are optional.
+`orderId` is required for every host except Stagecoach. Stagecoach can omit it. The other payload fields are optional.
 
 ```swift
 Delight.showRewardPopup(
@@ -133,7 +133,7 @@ The SDK exposes `DelightObjC` as an Objective-C bridge for initialization and po
 
 ### 3) Show a reward popup
 
-`orderId` is required. The other arguments can be nil.
+`orderId` is required for every host except Stagecoach. Stagecoach can pass nil. The other arguments can be nil.
 
 ```objc
 [DelightObjC showRewardPopup:@"ORDER-123"
@@ -210,7 +210,7 @@ An impression fires the first time a reward becomes visible in the current prese
 
 | Field | Required | Notes |
 |-------|----------|--------|
-| `orderId` | Yes | The purchase reference. The same order id returns the same assigned reward if one was already selected. A blank value shows nothing and is not sent |
+| `orderId` | Yes, except Stagecoach | The purchase reference. The same order id returns the same assigned reward if one was already selected. A blank value shows nothing and is not sent. Stagecoach can omit it: the popup still shows, and the claim sends `{brand}-<time>` |
 | `email` | No | Used for claim tracking when present |
 | `userToken` | No | The SDK generates and persists one when omitted |
 

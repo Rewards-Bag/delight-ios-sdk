@@ -106,7 +106,7 @@ public enum Delight {
         callbacks: DelightCallbacks = .init()
     ) {
         guard !DelightSessionGuard.shouldNoOpPublicAPI else { return }
-        guard !payload.orderId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard acceptsOrderId(payload.orderId) else { return }
         DelightFailSafe.protectHost {
             DelightPopupController.shared.show(
                 payload: payloadWithResolvedUserToken(payload),
@@ -206,6 +206,14 @@ public enum Delight {
             lastName: payload.lastName,
             ticketTypes: payload.ticketTypes
         )
+    }
+
+    /// Stagecoach keeps the 1.0.11 blank order id: the popup still shows, and the claim
+    /// sends `{brand}-{time}`. Every other host must pass the purchase reference.
+    private static func acceptsOrderId(_ orderId: String?) -> Bool {
+        let trimmed = orderId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !trimmed.isEmpty { return true }
+        return DelightPopupController.isStagecoachBrand(DelightPopupController.shared.initializedBrandName)
     }
 
     private static func localSDKUserToken() -> String {

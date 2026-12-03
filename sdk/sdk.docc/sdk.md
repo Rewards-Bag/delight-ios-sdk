@@ -53,7 +53,7 @@ struct ContentView: View {
 }
 ```
 
-``DelightRequestPayload/orderId`` is required. The other payload fields are optional.
+``DelightRequestPayload/orderId`` is required for every host except Stagecoach. Stagecoach can omit it. The other payload fields are optional.
 
 ## Objective-C Quick Start
 

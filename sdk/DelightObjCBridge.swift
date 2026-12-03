@@ -168,11 +168,8 @@ public final class DelightObjC: NSObject {
         onGiftIconTapped: ((NSString) -> Void)?,
         onError: ((NSString) -> Void)?
     ) {
-        let normalizedOrderId = orderId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !normalizedOrderId.isEmpty else { return }
-
         let payload = DelightRequestPayload(
-            orderId: normalizedOrderId,
+            orderId: orderId,
             email: email,
             userToken: userToken,
             firstName: firstName,
