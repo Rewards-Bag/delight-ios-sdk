@@ -303,9 +303,12 @@ final class DelightPopupController: ObservableObject {
     }
 
     func persistSessionSnapshot() {
+        guard let payload else {
+            DelightPopupSessionStore.clear()
+            return
+        }
+        let orderId = payload.orderId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard
-            let payload,
-            let orderId = payload.orderId?.trimmingCharacters(in: .whitespacesAndNewlines),
             !orderId.isEmpty,
             let brandName = initializedBrandName,
             !brandName.isEmpty
@@ -668,12 +671,8 @@ final class DelightPopupController: ObservableObject {
             let payload
         else { return }
 
-        let orderId = {
-            if let existingOrderId = payload.orderId, !existingOrderId.isEmpty {
-                return existingOrderId
-            }
-            return makeFallbackOrderId(brandName: brandName)
-        }()
+        let orderId = payload.orderId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !orderId.isEmpty else { return }
 
         let request = DelightTrackingService.RewardClaimRequest(
             partnerId: partnerId,
@@ -699,14 +698,6 @@ final class DelightPopupController: ObservableObject {
                 }
             }
         }
-    }
-
-    private func makeFallbackOrderId(brandName: String) -> String {
-        let brandPrefix = brandName
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: " ", with: "-")
-        let timestampMs = Int(Date().timeIntervalSince1970 * 1000)
-        return "\(brandPrefix)-\(timestampMs)"
     }
 
     private func runWithBackgroundExecution(

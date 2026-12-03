@@ -1,7 +1,7 @@
 import Foundation
 
 public struct DelightRequestPayload {
-    public let orderId: String?
+    public let orderId: String
     public let email: String?
     public let userToken: String?
     public let firstName: String?
@@ -9,7 +9,7 @@ public struct DelightRequestPayload {
     public let ticketTypes: [String]?
 
     public init(
-        orderId: String? = nil,
+        orderId: String,
         email: String? = nil,
         userToken: String? = nil,
         firstName: String? = nil,
