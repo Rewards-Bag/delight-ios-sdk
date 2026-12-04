@@ -53,7 +53,7 @@ struct ContentView: View {
 }
 ```
 
-``DelightRequestPayload/orderId`` is required for every host except Stagecoach. Stagecoach can omit it. The other payload fields are optional.
+``DelightRequestPayload/orderId`` is required. One existing host can omit it. The other payload fields are optional.
 
 ## Objective-C Quick Start
 
@@ -85,7 +85,7 @@ Template, copy, images, and CTA URLs come from the partner config.
 
 ### Present icon (`popup.enablePresentIcon`)
 
-Stagecoach, and any host other than GWR:
+Any host other than GWR:
 
 - `false` — X-only popup from first render; dismisses fully (no minimise, no gift icon)
 - `true` — minimise to the gift icon; reopened popup shows X; X dismisses entirely
